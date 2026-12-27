@@ -2,6 +2,10 @@
 
 A humanoid robot teaches itself to walk like a person: along winding paths, at changing speeds, with stops in between. You can watch the trained robot, and let a new one learn from nothing on your own Mac.
 
+[![A white humanoid robot walks along a line on the ground](doc/video.jpg)](https://www.youtube.com/watch?v=ZCvJdBOFzvo)
+
+**[Watch how it learned to walk](https://www.youtube.com/watch?v=ZCvJdBOFzvo)** (video, 2:48): from its first fall to a random way with stops, with its neural network beside it.
+
 You need no experience. An AI agent such as [Claude Code](https://claude.com/claude-code) can do everything for you.
 
 ## Let an agent do it
