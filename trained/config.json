@@ -1,0 +1,129 @@
+{
+ "format": "polar-run",
+ "version": 1,
+ "created": "2026-12-27T18:59:55",
+ "task": {
+  "file": "human_walk",
+  "settings": {
+   "seconds": 20,
+   "rhythm": 1.1,
+   "top_speed": 1.3,
+   "stiffness": 5.0,
+   "smoothing": 0.03,
+   "start_noise": 2.0,
+   "bent": 1.0,
+   "hip_turn": 35.0,
+   "toes_out": 6.0,
+   "curves": "measured",
+   "likeness": 7.0,
+   "arms_back": 7.0,
+   "waist_free": 12.0,
+   "looking": 1.0,
+   "neck_ahead": 0.05,
+   "path": "chance",
+   "narrowest": 1.0,
+   "slowest": 0.4,
+   "hard": 0.3,
+   "suited": 0.4,
+   "stops": 0.5,
+   "curve_pull": 0.7,
+   "look_ahead": 0.7
+  }
+ },
+ "method": {
+  "name": "PPO",
+  "settings": {
+   "steps_per_update": 8000,
+   "minibatch": 1000,
+   "epochs": 10,
+   "learning_rate": 0.0003,
+   "learning_rate_by_kl": true,
+   "critic_learning_rate": 0.001,
+   "clip": 0.2,
+   "kl_limit": 0.02,
+   "gradient_limit": 0.5,
+   "discount": 0.99,
+   "gae_lambda": 0.95,
+   "spread_start": 0.25,
+   "spread_after_teacher": 0.12,
+   "spread_lowest": 0.03,
+   "spread_memory": 0.0,
+   "symmetric": true,
+   "policy_layers": "128 128",
+   "critic_layers": "128 128",
+   "activation": "tanh",
+   "normalise": true,
+   "pretrain_steps": 0,
+   "pretrain_epochs": 50
+  }
+ },
+ "losses": {
+  "policy": {
+   "weight": 1.0,
+   "on": true
+  },
+  "value": {
+   "weight": 1.0,
+   "on": true
+  },
+  "entropy": {
+   "weight": 0.0005,
+   "on": true
+  },
+  "beyond the range": {
+   "weight": 0.1,
+   "on": true
+  },
+  "teacher": {
+   "weight": 1.0,
+   "on": false
+  },
+  "jerky commands": {
+   "weight": 0.5,
+   "on": true
+  },
+  "left and right": {
+   "weight": 0.5,
+   "on": false
+  },
+  "size of weights": {
+   "weight": 0.0001,
+   "on": false
+  }
+ },
+ "rewards": {
+  "forward": 2.5,
+  "like a person": 2.0,
+  "swinging arms": 1.5,
+  "loose body": 0.8,
+  "rhythm of steps": 0.6,
+  "upright": 0.5,
+  "sliding feet": -0.8,
+  "shuffling": -1.0,
+  "feet turned away": -1.0,
+  "hard landing": -6.0,
+  "feet apart": -0.6,
+  "jumping": -1.0,
+  "off course": -0.5,
+  "rocking body": -0.3,
+  "swaying upper body": -0.8,
+  "shaking body": -3.0,
+  "tipping pelvis": -0.8,
+  "nodding chest": -0.6,
+  "twisting waist": -0.6,
+  "straight elbows": -0.8,
+  "effort": -1.0,
+  "jerky joints": -0.3,
+  "failed": -30,
+  "on the path": 0.8,
+  "facing the way": 1.0
+ },
+ "simulators": 4,
+ "seed": 1,
+ "until": 8000000,
+ "options": {
+  "solver_iterations": 50,
+  "test_every": 100,
+  "stop_when_level": false
+ }
+}

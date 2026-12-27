@@ -1,0 +1,16 @@
+[project]
+name = "human-walk"
+version = "1.0.0"
+description = "A humanoid robot that learns to walk like a person, in the simulator YARS with the learning tool POLAR"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["polar-rl>=0.2"]
+[project.entry-points."polar.tasks"]
+human_walk = "human_walk.path"
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["human_walk"]
+[tool.setuptools.package-data]
+human_walk = ["*.json"]

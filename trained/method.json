@@ -1,0 +1,627 @@
+{
+ "name": "PPO",
+ "text": "Collects steps with the present policy, sees which actions were better than the critic expected, and makes these more probable, but never moves far in one update. Robust, and the usual first choice for walking robots. Needs many steps, because it uses each of them for one update only.",
+ "settings": [
+  {
+   "name": "steps_per_update",
+   "kind": "whole",
+   "standard": 8000,
+   "text": "Steps that are collected with one policy before it is changed. Should hold several episodes. More is steadier but slower.",
+   "low": 50,
+   "high": 1000000,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Data",
+   "before": null
+  },
+  {
+   "name": "minibatch",
+   "kind": "whole",
+   "standard": 1000,
+   "text": "Steps for one small change of the weights. All collected steps are split into such groups.",
+   "low": 16,
+   "high": 100000,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Data",
+   "before": null
+  },
+  {
+   "name": "epochs",
+   "kind": "whole",
+   "standard": 10,
+   "text": "How often each step is used in one update. It stops earlier if the policy has moved too far.",
+   "low": 1,
+   "high": 100,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Data",
+   "before": null
+  },
+  {
+   "name": "learning_rate",
+   "kind": "number",
+   "standard": 0.0003,
+   "text": "Size of the changes of the policy, to begin with. If KL is always at its limit or the return collapses, use less.",
+   "low": 1e-06,
+   "high": 0.1,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Learning",
+   "before": null
+  },
+  {
+   "name": "learning_rate_by_kl",
+   "kind": "switch",
+   "standard": true,
+   "text": "Makes the learning rate smaller when the policy moves too far in an update, and larger when it hardly moves.",
+   "low": null,
+   "high": null,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Learning",
+   "before": null
+  },
+  {
+   "name": "critic_learning_rate",
+   "kind": "number",
+   "standard": 0.001,
+   "text": "The same for the critic. It may be larger, because the critic does not move the robot.",
+   "low": 1e-06,
+   "high": 0.1,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Learning",
+   "before": null
+  },
+  {
+   "name": "clip",
+   "kind": "number",
+   "standard": 0.2,
+   "text": "How far the probability of an action may change before it has no more effect: 0.2 is 20 %.",
+   "low": 0.01,
+   "high": 1.0,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Learning",
+   "before": null
+  },
+  {
+   "name": "kl_limit",
+   "kind": "number",
+   "standard": 0.02,
+   "text": "How far the whole policy may move in one update (KL). Beyond that, only the critic goes on learning until the next steps are collected.",
+   "low": 0.0001,
+   "high": 1.0,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Learning",
+   "before": null
+  },
+  {
+   "name": "gradient_limit",
+   "kind": "number",
+   "standard": 0.5,
+   "text": "Larger gradients are cut down to this size, for policy and critic separately.",
+   "low": 0.01,
+   "high": 1000.0,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Learning",
+   "before": null
+  },
+  {
+   "name": "discount",
+   "kind": "number",
+   "standard": 0.99,
+   "text": "How much a reward counts one step later. 0.99 at 50 steps per second looks about 2 seconds ahead.",
+   "low": 0.0,
+   "high": 1.0,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Return",
+   "before": null
+  },
+  {
+   "name": "gae_lambda",
+   "kind": "number",
+   "standard": 0.95,
+   "text": "How far a surprise is passed back to earlier actions. 1 trusts only the rewards (much noise), 0 only the critic (wrong as long as it is bad).",
+   "low": 0.0,
+   "high": 1.0,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Return",
+   "before": null
+  },
+  {
+   "name": "spread_start",
+   "kind": "number",
+   "standard": 0.2,
+   "text": "Exploration at the start: standard deviation of the commands, whose range is -1 to 1. With many joints small values are enough, because all of them move at once.",
+   "low": 0.001,
+   "high": 2.0,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Exploration",
+   "before": null
+  },
+  {
+   "name": "spread_after_teacher",
+   "kind": "number",
+   "standard": 0.1,
+   "text": "Exploration after copying the starting gait. Too much, and the noise destroys the gait before anything is learned.",
+   "low": 0.001,
+   "high": 2.0,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Exploration",
+   "before": null
+  },
+  {
+   "name": "spread_lowest",
+   "kind": "number",
+   "standard": 0.05,
+   "text": "Exploration never becomes smaller than this. Raise it during a run if the return stands still.",
+   "low": 0.001,
+   "high": 2.0,
+   "choices": [],
+   "unit": "",
+   "live": true,
+   "group": "Exploration",
+   "before": null
+  },
+  {
+   "name": "spread_memory",
+   "kind": "number",
+   "standard": 0.0,
+   "text": "How long chance pushes a joint in the same direction. At 0 it is new in every step, and a robot with slow or smoothed joints hardly moves by it. A few hundredths of a second already try out whole movements.",
+   "low": 0.0,
+   "high": 1.0,
+   "choices": [],
+   "unit": "s",
+   "live": true,
+   "group": "Exploration",
+   "before": null
+  },
+  {
+   "name": "symmetric",
+   "kind": "switch",
+   "standard": true,
+   "text": "Left and right share their weights: a mirrored situation, half a step later, gets the mirrored commands. Half as many weights to learn, and every step teaches both sides. Switch it off if the robot shall limp, turn, or is not the same on both sides.",
+   "low": null,
+   "high": null,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Networks",
+   "before": false
+  },
+  {
+   "name": "policy_layers",
+   "kind": "text",
+   "standard": "64 64",
+   "text": "Neurons in each hidden layer of the policy, for example \"64 64\".",
+   "low": null,
+   "high": null,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Networks",
+   "before": null
+  },
+  {
+   "name": "critic_layers",
+   "kind": "text",
+   "standard": "64 64",
+   "text": "Neurons in each hidden layer of the critic, which only helps to learn. The robot does not need it.",
+   "low": null,
+   "high": null,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Networks",
+   "before": null
+  },
+  {
+   "name": "activation",
+   "kind": "choice",
+   "standard": "tanh",
+   "text": "How a neuron answers to its input. tanh gives smooth movements, relu learns a little faster in large networks.",
+   "low": null,
+   "high": null,
+   "choices": [
+    "tanh",
+    "relu"
+   ],
+   "unit": "",
+   "live": false,
+   "group": "Networks",
+   "before": null
+  },
+  {
+   "name": "normalise",
+   "kind": "switch",
+   "standard": true,
+   "text": "Brings every observation to mean 0 and spread 1, with the values seen so far. Nearly always helps.",
+   "low": null,
+   "high": null,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Networks",
+   "before": null
+  },
+  {
+   "name": "pretrain_steps",
+   "kind": "whole",
+   "standard": 20000,
+   "text": "Steps of the starting gait that the policy copies before it learns from the reward. 0: it starts from nothing, or from the policy of another run.",
+   "low": 0,
+   "high": 1000000,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Start",
+   "before": null
+  },
+  {
+   "name": "pretrain_epochs",
+   "kind": "whole",
+   "standard": 50,
+   "text": "How often it goes through these steps while copying. More if the distance to the teacher is still large.",
+   "low": 1,
+   "high": 1000,
+   "choices": [],
+   "unit": "",
+   "live": false,
+   "group": "Start",
+   "before": null
+  }
+ ],
+ "losses": [
+  {
+   "name": "policy",
+   "weight": 1.0,
+   "text": "Makes actions that were better than expected more probable, but only up to the clip. Small and noisy around zero; its height says little about success.",
+   "on": true
+  },
+  {
+   "name": "value",
+   "weight": 1.0,
+   "text": "How wrong the critic is about the return, squared and in its own scale. Should fall and then stay low. It rises for a while when the policy finds something new.",
+   "on": true
+  },
+  {
+   "name": "entropy",
+   "weight": 0.0005,
+   "text": "Rewards exploration: minus the entropy. If the spread sinks to its lowest value early, give it more weight; if the spread grows and the return does not, less.",
+   "on": true
+  },
+  {
+   "name": "beyond the range",
+   "weight": 0.1,
+   "text": "Keeps commands inside of -1 to 1. Outside, the robot cannot follow and nothing is learned there. Zero most of the time.",
+   "on": true
+  },
+  {
+   "name": "teacher",
+   "weight": 1.0,
+   "text": "Mean squared distance between the commands and those of the starting gait. Keeps the robot close to it. Lower the weight step by step to let the policy find its own way.",
+   "on": false
+  },
+  {
+   "name": "jerky commands",
+   "weight": 0.5,
+   "text": "Mean squared change of the commands from one step to the next, without the exploration. Makes movements smoother. Too much of it and the robot hardly moves.",
+   "on": false
+  },
+  {
+   "name": "left and right",
+   "weight": 0.5,
+   "text": "How differently the policy treats left and right: it is asked about the mirrored situation, half a step cycle later, and should answer with the mirrored commands.",
+   "on": false
+  },
+  {
+   "name": "size of weights",
+   "weight": 0.0001,
+   "text": "Sum of all weights of the policy, without their signs (L1). Pushes weights that are not needed towards zero, which makes the network easier to read. If the return falls, use less.",
+   "on": false
+  }
+ ],
+ "metrics": [
+  {
+   "name": "KL",
+   "group": "Policy",
+   "text": "How far the policy moved in this update. Usual: 0.005 to 0.02. Always higher: smaller learning rate or fewer epochs. Near zero: larger learning rate.",
+   "low": 0.003,
+   "high": 0.03,
+   "unit": ""
+  },
+  {
+   "name": "clipped",
+   "group": "Policy",
+   "text": "Share of the steps where the policy moved further than the clip allows. Usual: 0.05 to 0.3. Higher: the updates are too large.",
+   "low": 0.03,
+   "high": 0.3,
+   "unit": ""
+  },
+  {
+   "name": "entropy",
+   "group": "Policy",
+   "text": "How undecided the policy is. Falls slowly while it learns. A sudden fall means that it stopped exploring: more weight for entropy. For continuous commands it may be negative.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "epochs used",
+   "group": "Policy",
+   "text": "How often the steps were really used before the policy had moved to the KL limit. If it is 1 or 2 all the time, use a smaller learning rate.",
+   "low": 3,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "learning rate",
+   "group": "Policy",
+   "text": "The one used in this update for the policy.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "explained variance",
+   "group": "Critic",
+   "text": "How much of the differences between returns the critic foresees. 1 is perfect, 0 is no better than a constant, below 0 is worse. Should rise above 0.5. If not: larger critic, more epochs, or it lacks an observation.",
+   "low": 0.5,
+   "high": 1.0,
+   "unit": ""
+  },
+  {
+   "name": "expected return",
+   "group": "Critic",
+   "text": "Mean of what the critic expected (discounted), to compare with the actual return.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "actual return",
+   "group": "Critic",
+   "text": "Mean discounted return that was reached from the same steps. Expected far above actual: the critic is too optimistic, often after a change of the reward.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "surprise",
+   "group": "Critic",
+   "text": "Spread of the advantages, in units of the reward: how different from expected the actions turned out. Near zero, nothing can be learned.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "reward per step",
+   "group": "Data",
+   "text": "Mean weighted reward for a step.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "time to learn",
+   "group": "Data",
+   "text": "Seconds for the calculation of this update.",
+   "low": null,
+   "high": null,
+   "unit": "s"
+  },
+  {
+   "name": "gradient",
+   "group": "Gradients",
+   "text": "Size of the gradient of the policy before it is cut at the limit. Single peaks are harmless, a steady rise is not.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient of the critic",
+   "group": "Gradients",
+   "text": "The same for the critic.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "spread",
+   "group": "Policy",
+   "text": "Exploration: mean standard deviation of all commands, in the range -1 to 1. Should fall slowly.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "spread: smallest",
+   "group": "Policy",
+   "text": "The joint with the least exploration.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "spread: largest",
+   "group": "Policy",
+   "text": "The joint with the most exploration. If it grows, this joint has little effect on the reward.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "distance to the teacher",
+   "group": "Policy",
+   "text": "Typical distance between the commands and those of the starting gait, in the range -1 to 1. After copying below 0.05. Grows when the policy finds its own way.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "largest distance to the teacher",
+   "group": "Policy",
+   "text": "The same for the joint that is furthest off.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: teacher before",
+   "group": "Loss",
+   "text": "Distance to the teacher before copying, to compare. Only for the start.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: policy",
+   "group": "Loss",
+   "text": "Makes actions that were better than expected more probable, but only up to the clip. Small and noisy around zero; its height says little about success.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: policy",
+   "group": "Gradients",
+   "text": "How strongly \"policy\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: value",
+   "group": "Loss",
+   "text": "How wrong the critic is about the return, squared and in its own scale. Should fall and then stay low. It rises for a while when the policy finds something new.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: value",
+   "group": "Gradients",
+   "text": "How strongly \"value\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: entropy",
+   "group": "Loss",
+   "text": "Rewards exploration: minus the entropy. If the spread sinks to its lowest value early, give it more weight; if the spread grows and the return does not, less.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: entropy",
+   "group": "Gradients",
+   "text": "How strongly \"entropy\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: beyond the range",
+   "group": "Loss",
+   "text": "Keeps commands inside of -1 to 1. Outside, the robot cannot follow and nothing is learned there. Zero most of the time.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: beyond the range",
+   "group": "Gradients",
+   "text": "How strongly \"beyond the range\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: teacher",
+   "group": "Loss",
+   "text": "Mean squared distance between the commands and those of the starting gait. Keeps the robot close to it. Lower the weight step by step to let the policy find its own way.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: teacher",
+   "group": "Gradients",
+   "text": "How strongly \"teacher\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: jerky commands",
+   "group": "Loss",
+   "text": "Mean squared change of the commands from one step to the next, without the exploration. Makes movements smoother. Too much of it and the robot hardly moves.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: jerky commands",
+   "group": "Gradients",
+   "text": "How strongly \"jerky commands\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: left and right",
+   "group": "Loss",
+   "text": "How differently the policy treats left and right: it is asked about the mirrored situation, half a step cycle later, and should answer with the mirrored commands.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: left and right",
+   "group": "Gradients",
+   "text": "How strongly \"left and right\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "loss: size of weights",
+   "group": "Loss",
+   "text": "Sum of all weights of the policy, without their signs (L1). Pushes weights that are not needed towards zero, which makes the network easier to read. If the return falls, use less.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  },
+  {
+   "name": "gradient: size of weights",
+   "group": "Gradients",
+   "text": "How strongly \"size of weights\" pulls at the weights of the networks, with its weight in the loss. If one part is far above the others, it decides alone; lower its weight.",
+   "low": null,
+   "high": null,
+   "unit": ""
+  }
+ ]
+}

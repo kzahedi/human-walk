@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "polar": { "command": "./human-walk", "args": ["mcp"] }
+  }
+}

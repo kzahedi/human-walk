@@ -1,0 +1,6 @@
+#!/bin/zsh
+# human-walk: ./human-walk help
+HERE=${0:a:h}; IN=$HERE/.installed
+[[ -x $IN/venv/bin/python && -x $IN/yars/bin/yars ]] || { print "human-walk is not installed yet. Run ./install.sh first." >&2; exit 1; }
+export POLAR_HOME=$IN/polar POLAR_YARS=$IN/yars/bin/yars
+exec $IN/venv/bin/python -m human_walk "$@"
