@@ -6,6 +6,8 @@ A humanoid robot teaches itself to walk like a person: along winding paths, at c
 
 **[Watch how it learned to walk](https://www.youtube.com/watch?v=ZCvJdBOFzvo)** (video, 2:48): from its first fall to a random way with stops, with its neural network beside it.
 
+**[A minute of its walk, rendered in Blender](https://www.youtube.com/watch?v=FDYlXsFuEdo)**, and [the same with Svenja](https://www.youtube.com/watch?v=k7mSkt_nWgU), a simulated ant that learned to walk with the same tools.
+
 You need no experience. An AI agent such as [Claude Code](https://claude.com/claude-code) can do everything for you.
 
 ## Let an agent do it
